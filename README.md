@@ -1,5 +1,7 @@
 # IRIS Alert AI
 
+[![CI](https://github.com/azimkhanrazdva/iris-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/azimkhanrazdva/iris-ai/actions/workflows/ci.yml)
+
 IRIS Alert AI is a small DFIR-IRIS worker for turning security alerts into
 actionable cases. It polls alerts, asks a local model for structured triage,
 correlates related alerts, and creates or updates IRIS cases with analyst-ready
@@ -36,3 +38,25 @@ Copy `.env.example` to `config.env` and fill in local values:
 
 ```bash
 cp .env.example config.env
+```
+
+Required: `IRIS_BASE_URL`, `IRIS_API_KEY`, `OLLAMA_BASE_URL`, `OLLAMA_MODEL` and `STATE_DB`. The other settings and their
+defaults are in `.env.example`.
+
+TLS certificates are verified. For a lab server with a self-signed certificate, add its CA to the system trust store, or
+set `IRIS_VERIFY_TLS=false`.
+
+## Run
+
+Python 3.11 or newer, no other packages needed.
+
+```bash
+python iris_alert_ai.py --env config.env --once   # process pending alerts and exit
+python iris_alert_ai.py --env config.env          # keep polling
+```
+
+## Tests
+
+```bash
+python -m unittest
+```
