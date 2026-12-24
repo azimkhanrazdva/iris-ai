@@ -93,12 +93,14 @@ def setup_logging(log_file: str | None) -> None:
 
 
 def request_json(method: str, url: str, *, headers: dict[str, str] | None = None,
-                 payload: Any | None = None, timeout: int = 30, verify_tls: bool = False) -> dict[str, Any]:
+                 payload: Any | None = None, timeout: int = 30, verify_tls: bool | None = None) -> dict[str, Any]:
     body = None
     req_headers = dict(headers or {})
     if payload is not None:
         body = json.dumps(payload).encode("utf-8")
         req_headers["Content-Type"] = "application/json"
+    if verify_tls is None:
+        verify_tls = os.environ.get("IRIS_VERIFY_TLS", "true").strip().lower() not in {"0", "false", "no"}
     context = None if verify_tls else ssl._create_unverified_context()
     req = urllib.request.Request(url, data=body, headers=req_headers, method=method)
     with urllib.request.urlopen(req, timeout=timeout, context=context) as resp:

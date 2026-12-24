@@ -4,7 +4,7 @@ import json
 import sqlite3
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 import attack_correlation as c
 import iris_alert_ai as m
 
@@ -181,6 +181,24 @@ class Regression(unittest.TestCase):
             m.process_once({'MAX_ALERTS_PER_CYCLE':'1'}, self.db)
         create.assert_not_called()
         self.assertEqual(self.db.execute('select case_id from processed_alerts').fetchone()[0],7)
+
+
+class TlsVerificationTests(unittest.TestCase):
+    def context_for(self, env, **kwargs):
+        response = MagicMock()
+        response.__enter__.return_value.read.return_value = b'{}'
+        with patch.dict('os.environ', env, clear=True), \
+                patch.object(m.urllib.request, 'urlopen', return_value=response) as urlopen:
+            m.request_json('GET', 'https://iris.example.local', **kwargs)
+        return urlopen.call_args.kwargs['context']
+
+    def test_verified_by_default(self):
+        self.assertIsNone(self.context_for({}))
+
+    def test_can_be_disabled_for_iris_only(self):
+        env = {'IRIS_VERIFY_TLS': 'false'}
+        self.assertFalse(self.context_for(env).check_hostname)
+        self.assertIsNone(self.context_for(env, verify_tls=True))
 
 
 if __name__ == '__main__':
